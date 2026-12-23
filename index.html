@@ -459,6 +459,37 @@
       gap: 4px;
       align-items: center;
     }
+
+    .course-items-box {
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 12px 14px 6px 14px;
+      margin: 6px 0 12px 0;
+      background: #FBFCFE;
+    }
+    .course-items-head {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .course-items-title { font-weight: 700; font-size: 13px; color: var(--navy); }
+    .course-items-subtotal { font-weight: 700; font-size: 13px; color: var(--navy); }
+    .course-item-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1.2fr 1.2fr auto;
+      gap: 10px;
+      align-items: end;
+      padding: 8px 0;
+      border-top: 1px dashed var(--border);
+    }
+    .course-item-row .field { margin-bottom: 2px; }
+    @media (max-width: 820px) {
+      .course-item-row { grid-template-columns: 1fr 1fr; }
+    }
+    .course-summary-cell { text-align: left !important; white-space: normal !important; min-width: 190px; line-height: 1.45; }
   </style>
 </head>
 <body>
@@ -532,21 +563,18 @@
               <label for="s-date">開立／繳費日期（必填）</label>
               <input type="date" id="s-date" required />
             </div>
-            <div class="field">
-              <label for="s-course">班別／課程名稱（必填）</label>
-              <input type="text" id="s-course" required placeholder="例：國八國文精修班" />
-            </div>
-            <div class="field">
-              <label for="s-period">修業起訖期間／堂數</label>
-              <input type="text" id="s-period" placeholder="例：2026/11/01 至 2027/01/31（共12堂）" />
-            </div>
           </div>
 
-          <div class="grid-4" style="margin-top: 8px;">
-            <div class="field">
-              <label for="s-tuition">學費</label>
-              <input type="number" id="s-tuition" min="0" value="0" required />
+          <div class="course-items-box">
+            <div class="course-items-head">
+              <span class="course-items-title">科目明細（一科一列，必填）</span>
+              <span class="course-items-subtotal" id="s-items-subtotal">學費小計：NT$ 0</span>
+              <button type="button" id="btn-add-s-item" class="btn btn-sm">＋ 新增科目</button>
             </div>
+            <div id="s-course-items"></div>
+          </div>
+
+          <div class="grid-3" style="margin-top: 8px;">
             <div class="field">
               <label for="s-material">講義／教材費</label>
               <input type="number" id="s-material" min="0" value="0" required />
@@ -615,7 +643,7 @@
                 <th>序號</th>
                 <th>學生姓名</th>
                 <th>學校年級</th>
-                <th>班別課程</th>
+                <th>科目明細</th>
                 <th>修業期間</th>
                 <th>實收金額</th>
                 <th>繳費方式</th>
@@ -701,7 +729,7 @@
                 <th>開立日期</th>
                 <th>狀態</th>
                 <th>學生姓名</th>
-                <th>班別課程</th>
+                <th>科目明細</th>
                 <th>實收金額</th>
                 <th>退費金額</th>
                 <th>實收淨額</th>
@@ -849,26 +877,21 @@
           </div>
         </div>
 
-        <div class="grid-3">
-          <div class="field">
-            <label for="e-grade">學校／年級</label>
-            <input type="text" id="e-grade" />
-          </div>
-          <div class="field">
-            <label for="e-course">班別／課程名稱</label>
-            <input type="text" id="e-course" required />
-          </div>
-          <div class="field">
-            <label for="e-period">修業起訖期間</label>
-            <input type="text" id="e-period" />
-          </div>
+        <div class="field">
+          <label for="e-grade">學校／年級</label>
+          <input type="text" id="e-grade" />
         </div>
 
-        <div class="grid-4">
-          <div class="field">
-            <label for="e-tuition">學費</label>
-            <input type="number" id="e-tuition" min="0" required />
+        <div class="course-items-box">
+          <div class="course-items-head">
+            <span class="course-items-title">科目明細（一科一列，必填）</span>
+            <span class="course-items-subtotal" id="e-items-subtotal">學費小計：NT$ 0</span>
+            <button type="button" id="btn-add-e-item" class="btn btn-sm">＋ 新增科目</button>
           </div>
+          <div id="e-course-items"></div>
+        </div>
+
+        <div class="grid-3">
           <div class="field">
             <label for="e-material">講義教材費</label>
             <input type="number" id="e-material" min="0" required />
@@ -938,6 +961,25 @@
           <button type="button" id="btn-edit-cancel" class="btn">取消</button>
         </div>
         <div id="edit-msg" class="notice err hidden"></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 通用確認／輸入彈窗：取代瀏覽器原生 prompt / confirm / alert，雲端瀏覽器與手機上原生對話框跳不出來，頁面內彈窗不受影響 -->
+  <div id="ask-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3 id="ask-modal-title" class="modal-title"></h3>
+      <p id="ask-modal-desc" class="modal-desc" style="white-space: pre-line;"></p>
+      <form id="ask-form">
+        <div id="ask-input-wrap" class="field">
+          <label id="ask-input-label" for="ask-input"></label>
+          <input type="text" id="ask-input" autocomplete="off" />
+        </div>
+        <div id="ask-error" class="notice err hidden"></div>
+        <div class="btn-row">
+          <button type="submit" id="ask-confirm-btn" class="btn btn-primary"></button>
+          <button type="button" id="ask-cancel-btn" class="btn">取消</button>
+        </div>
       </form>
     </div>
   </div>
@@ -1153,12 +1195,176 @@
       return Number(n || 0).toLocaleString("zh-TW");
     }
 
+    // 科目明細：一科一列。course_items 為新結構，舊單科資料以 course_name／course_period／tuition_fee 合成一列，向後相容。
+    function normalizeCourseItems(rec) {
+      if (rec && Array.isArray(rec.course_items) && rec.course_items.length > 0) {
+        return rec.course_items.map((it) => ({
+          subject: String((it && it.subject) || "").trim(),
+          amount: Number((it && it.amount) || 0),
+          start_date: String((it && it.start_date) || ""),
+          end_date: String((it && it.end_date) || ""),
+          period_text: String((it && it.period_text) || "")
+        }));
+      }
+      return [{
+        subject: String((rec && rec.course_name) || "").trim(),
+        amount: Number((rec && rec.tuition_fee) || 0),
+        start_date: "",
+        end_date: "",
+        period_text: String((rec && rec.course_period) || "")
+      }];
+    }
+    function courseItemsTotal(items) {
+      return items.reduce((sum, it) => sum + Number(it.amount || 0), 0);
+    }
+    function formatItemPeriod(it) {
+      if (it.start_date && it.end_date) return it.start_date.replace(/-/g, "/") + " 至 " + it.end_date.replace(/-/g, "/");
+      if (it.start_date) return it.start_date.replace(/-/g, "/") + " 起";
+      if (it.end_date) return "至 " + it.end_date.replace(/-/g, "/");
+      return it.period_text || "—";
+    }
+    function courseNameSummary(items) {
+      return items.map((it) => it.subject).filter(Boolean).join("、");
+    }
+    function coursePeriodSummary(items) {
+      return items.map((it) => it.subject + "：" + formatItemPeriod(it)).join("；");
+    }
+    function courseItemsDetailText(items) {
+      return items.map((it) => it.subject + "｜" + formatItemPeriod(it) + "｜NT$ " + formatMoney(it.amount)).join("；");
+    }
+    function validateCourseItems(items) {
+      if (!items.length) throw new Error("至少要有一列科目。");
+      items.forEach((it, idx) => {
+        if (!it.subject) throw new Error("第 " + (idx + 1) + " 列科目名稱未填。");
+        if (!Number.isFinite(it.amount) || it.amount < 0) throw new Error("第 " + (idx + 1) + " 列學費金額不可為負數。");
+        if ((it.start_date && !it.end_date) || (!it.start_date && it.end_date)) {
+          throw new Error("第 " + (idx + 1) + " 列請同時填起始日與結束日。");
+        }
+        if (!it.start_date && !it.period_text) {
+          throw new Error("第 " + (idx + 1) + " 列請填修業起始日與結束日。");
+        }
+        if (it.start_date && it.end_date && it.end_date < it.start_date) {
+          throw new Error("第 " + (idx + 1) + " 列結束日不可早於起始日。");
+        }
+      });
+      return items;
+    }
+    function refreshCourseItemRows(container, onChange) {
+      const rows = container.querySelectorAll(".course-item-row");
+      rows.forEach((row, idx) => {
+        row.querySelector(".ci-index").textContent = "科目 " + (idx + 1);
+        row.querySelector(".ci-remove").disabled = rows.length <= 1;
+      });
+      if (onChange) onChange();
+    }
+    function addCourseItemRow(container, item, onChange) {
+      const it = item || { subject: "", amount: 0, start_date: "", end_date: "", period_text: "" };
+      const row = document.createElement("div");
+      row.className = "course-item-row";
+      row.dataset.periodText = it.period_text || "";
+      row.innerHTML =
+        '<div class="field"><label class="ci-index">科目</label>' +
+        '<input type="text" class="ci-subject" required placeholder="例：國八國文" /></div>' +
+        '<div class="field"><label>學費金額</label>' +
+        '<input type="number" class="ci-amount" min="0" required /></div>' +
+        '<div class="field"><label>起始日</label>' +
+        '<input type="date" class="ci-start" /></div>' +
+        '<div class="field"><label>結束日</label>' +
+        '<input type="date" class="ci-end" /></div>' +
+        '<button type="button" class="btn btn-sm ci-remove">刪除此科</button>';
+      row.querySelector(".ci-subject").value = it.subject || "";
+      row.querySelector(".ci-amount").value = Number(it.amount || 0);
+      row.querySelector(".ci-start").value = it.start_date || "";
+      row.querySelector(".ci-end").value = it.end_date || "";
+      row.querySelectorAll("input").forEach((input) => input.addEventListener("input", () => { if (onChange) onChange(); }));
+      row.querySelector(".ci-remove").addEventListener("click", () => {
+        if (container.querySelectorAll(".course-item-row").length <= 1) return;
+        row.remove();
+        refreshCourseItemRows(container, onChange);
+      });
+      container.appendChild(row);
+      refreshCourseItemRows(container, onChange);
+      return row;
+    }
+    function renderCourseItemRows(container, items, onChange) {
+      container.innerHTML = "";
+      (items && items.length ? items : [null]).forEach((it) => addCourseItemRow(container, it, onChange));
+    }
+    function collectCourseItems(container) {
+      const items = Array.from(container.querySelectorAll(".course-item-row")).map((row) => ({
+        subject: row.querySelector(".ci-subject").value.trim(),
+        amount: safeInt(row.querySelector(".ci-amount").value),
+        start_date: row.querySelector(".ci-start").value,
+        end_date: row.querySelector(".ci-end").value,
+        period_text: row.dataset.periodText || ""
+      }));
+      return validateCourseItems(items);
+    }
+    function courseItemsFormTotal(container) {
+      let sum = 0;
+      container.querySelectorAll(".ci-amount").forEach((input) => {
+        const n = Number(String(input.value).replace(/,/g, ""));
+        if (Number.isFinite(n)) sum += Math.round(n);
+      });
+      return sum;
+    }
+
     function showMsg(elId, text, isErr = false) {
       const el = $(elId);
       el.textContent = text;
       el.classList.remove("hidden", "err");
       if (isErr) el.classList.add("err");
     }
+
+    // 通用頁面內彈窗：取代 prompt / confirm / alert
+    // 原生對話框在部分手機瀏覽器與雲端瀏覽器不會顯示，導致按了沒反應；沿用站內既有的 .modal-backdrop / .modal-card 樣式。
+    let askModalResolve = null;
+    function closeAskModal(result) {
+      $("ask-modal").classList.add("hidden");
+      if (askModalResolve) {
+        const resolve = askModalResolve;
+        askModalResolve = null;
+        resolve(result);
+      }
+    }
+    function openAskModal(opts) {
+      $("ask-modal-title").textContent = opts.title;
+      $("ask-modal-desc").textContent = opts.desc || "";
+      $("ask-input-wrap").classList.toggle("hidden", !opts.showInput);
+      $("ask-input-label").textContent = opts.label || "";
+      const input = $("ask-input");
+      input.value = "";
+      input.placeholder = opts.placeholder || "";
+      input.required = !!(opts.showInput && opts.required !== false);
+      $("ask-error").classList.add("hidden");
+      const confirmBtn = $("ask-confirm-btn");
+      confirmBtn.textContent = opts.confirmLabel || "確認";
+      confirmBtn.classList.toggle("btn-danger", !!opts.danger);
+      confirmBtn.classList.toggle("btn-primary", !opts.danger);
+      $("ask-cancel-btn").classList.toggle("hidden", !opts.showInput);
+      $("ask-modal").classList.remove("hidden");
+      if (opts.showInput) input.focus();
+      else confirmBtn.focus();
+      return new Promise((resolve) => { askModalResolve = resolve; });
+    }
+    function askInput(opts) {
+      return openAskModal(Object.assign({}, opts, { showInput: true }));
+    }
+    function askConfirm(opts) {
+      return openAskModal(Object.assign({}, opts, { showInput: false })).then((v) => v === true);
+    }
+    function showInfo(title, desc) {
+      return openAskModal({ title, desc, showInput: false, confirmLabel: "確定" }).then(() => undefined);
+    }
+    $("ask-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if ($("ask-input-wrap").classList.contains("hidden")) closeAskModal(true);
+      else closeAskModal($("ask-input").value);
+    });
+    $("ask-cancel-btn").addEventListener("click", () => closeAskModal(null));
+    $("ask-modal").addEventListener("click", (e) => {
+      if (e.target === $("ask-modal")) closeAskModal(null);
+    });
 
     // 修改密碼彈窗控制
     function openPasswordModal(isFirstLogin) {
@@ -1264,8 +1470,10 @@
     // REY 專屬：單據手動調整彈窗
     function updateEditPreview() {
       try {
+        const tuition = courseItemsFormTotal($("e-course-items"));
+        $("e-items-subtotal").textContent = "學費小計：NT$ " + formatMoney(tuition);
         const total =
-          safeInt($("e-tuition").value) +
+          tuition +
           safeInt($("e-material").value) +
           safeInt($("e-misc").value) -
           safeInt($("e-discount").value);
@@ -1281,9 +1489,10 @@
       }
     }
 
-    ["e-tuition", "e-material", "e-misc", "e-discount"].forEach((id) => {
+    ["e-material", "e-misc", "e-discount"].forEach((id) => {
       $(id).addEventListener("input", updateEditPreview);
     });
+    $("btn-add-e-item").addEventListener("click", () => addCourseItemRow($("e-course-items"), null, updateEditPreview));
 
     function openEditModal(rec) {
       if (!isOwnerUser()) {
@@ -1298,9 +1507,7 @@
       $("e-name").value = rec.student_name || "";
       $("e-sid").value = rec.student_id || "";
       $("e-grade").value = rec.grade_school || "";
-      $("e-course").value = rec.course_name || "";
-      $("e-period").value = rec.course_period || "";
-      $("e-tuition").value = Number(rec.tuition_fee || 0);
+      renderCourseItemRows($("e-course-items"), normalizeCourseItems(rec), updateEditPreview);
       $("e-material").value = Number(rec.material_fee || 0);
       $("e-misc").value = Number(rec.misc_fee || 0);
       $("e-discount").value = Number(rec.discount || 0);
@@ -1332,7 +1539,8 @@
 
       try {
         const sn = $("e-serial").value;
-        const tuition = safeInt($("e-tuition").value);
+        const courseItems = collectCourseItems($("e-course-items"));
+        const tuition = courseItemsTotal(courseItems);
         const material = safeInt($("e-material").value);
         const misc = safeInt($("e-misc").value);
         const discount = safeInt($("e-discount").value);
@@ -1363,8 +1571,9 @@
           student_name: $("e-name").value.trim(),
           student_id: $("e-sid").value.trim(),
           grade_school: $("e-grade").value.trim(),
-          course_name: $("e-course").value.trim(),
-          course_period: $("e-period").value.trim(),
+          course_items: courseItems,
+          course_name: courseNameSummary(courseItems),
+          course_period: coursePeriodSummary(courseItems),
           tuition_fee: tuition,
           material_fee: material,
           misc_fee: misc,
@@ -1402,6 +1611,9 @@
             diffs.push(`${fieldLabels[k]}：${oldVal}→${newVal}`);
           }
         }
+        const oldItemsText = courseItemsDetailText(normalizeCourseItems(editingOriginalReceipt));
+        const newItemsText = courseItemsDetailText(courseItems);
+        if (oldItemsText !== newItemsText) diffs.push("科目明細：" + oldItemsText + "→" + newItemsText);
         const diffSummary = diffs.length > 0 ? diffs.join("；") : "更新備註或附屬欄位";
 
         await updateDoc(doc(db, "receipts", sn), updatedFields);
@@ -1440,6 +1652,15 @@
         ? `${receipt.payment_method}（${receipt.payment_note}）`
         : receipt.payment_method;
       const discountStr = receipt.discount > 0 ? `- NT$ ${formatMoney(receipt.discount)}` : "NT$ 0";
+      const courseItems = normalizeCourseItems(receipt);
+      const itemFont = courseItems.length > 4 ? "8pt" : "9pt";
+      const itemRowsHtml = courseItems.map((it) =>
+        '<tr>' +
+        '<td colspan="2" style="font-weight:bold; font-size:' + itemFont + '; padding:3pt 5pt; border:0.6pt solid #1B365D;">' + escapeHtml(it.subject) + '</td>' +
+        '<td style="font-size:' + itemFont + '; padding:3pt 5pt; border:0.6pt solid #1B365D;">' + escapeHtml(formatItemPeriod(it)) + '</td>' +
+        '<td style="font-size:' + itemFont + '; text-align:right; padding:3pt 5pt; border:0.6pt solid #1B365D;">NT$ ' + formatMoney(it.amount) + '</td>' +
+        '</tr>'
+      ).join("");
       const policyHtml = escapeHtml(s.refund_policy).replace(/\n/g, "<br/>");
       const serialColor = receipt.status === "已作廢" ? "#B41E1E" : "#1B365D";
 
@@ -1474,22 +1695,26 @@
             <td style="padding:3.5pt 5pt; border:0.6pt solid #1B365D;">${escapeHtml(receipt.grade_school || "—")}</td>
           </tr>
           <tr>
-            <td style="background:#F4F6F9; font-weight:bold; padding:3.5pt 5pt; border:0.6pt solid #1B365D;">班別／課程名稱</td>
-            <td style="font-weight:bold; padding:3.5pt 5pt; border:0.6pt solid #1B365D;">${escapeHtml(receipt.course_name)}</td>
-            <td style="background:#F4F6F9; font-weight:bold; padding:3.5pt 5pt; border:0.6pt solid #1B365D;">修業起訖期間</td>
-            <td style="padding:3.5pt 5pt; border:0.6pt solid #1B365D;">${escapeHtml(receipt.course_period || "—")}</td>
+            <td colspan="2" style="background:#1B365D; color:#FFFFFF; font-weight:bold; padding:3pt 5pt; border:0.6pt solid #1B365D;">科目／課程</td>
+            <td style="background:#1B365D; color:#FFFFFF; font-weight:bold; padding:3pt 5pt; border:0.6pt solid #1B365D;">修業日期區間</td>
+            <td style="background:#1B365D; color:#FFFFFF; font-weight:bold; text-align:right; padding:3pt 5pt; border:0.6pt solid #1B365D;">學費金額</td>
+          </tr>
+          ${itemRowsHtml}
+          <tr>
+            <td colspan="3" style="background:#F4F6F9; font-weight:bold; text-align:right; padding:3pt 5pt; border:0.6pt solid #1B365D;">學費小計</td>
+            <td style="background:#F4F6F9; font-weight:bold; text-align:right; padding:3pt 5pt; border:0.6pt solid #1B365D;">NT$ ${formatMoney(courseItemsTotal(courseItems))}</td>
           </tr>
           <tr>
-            <td style="background:#F4F6F9; font-weight:bold; padding:3.5pt 5pt; border:0.6pt solid #1B365D;">學費</td>
-            <td style="text-align:right; padding:3.5pt 5pt; border:0.6pt solid #1B365D;">NT$ ${formatMoney(receipt.tuition_fee)}</td>
             <td style="background:#F4F6F9; font-weight:bold; padding:3.5pt 5pt; border:0.6pt solid #1B365D;">講義／教材費</td>
             <td style="text-align:right; padding:3.5pt 5pt; border:0.6pt solid #1B365D;">NT$ ${formatMoney(receipt.material_fee)}</td>
-          </tr>
-          <tr>
             <td style="background:#F4F6F9; font-weight:bold; padding:3.5pt 5pt; border:0.6pt solid #1B365D;">代辦／其他費</td>
             <td style="text-align:right; padding:3.5pt 5pt; border:0.6pt solid #1B365D;">NT$ ${formatMoney(receipt.misc_fee)}</td>
+          </tr>
+          <tr>
             <td style="background:#F4F6F9; font-weight:bold; padding:3.5pt 5pt; border:0.6pt solid #1B365D;">優惠折抵</td>
             <td style="text-align:right; padding:3.5pt 5pt; border:0.6pt solid #1B365D;">${discountStr}</td>
+            <td style="background:#F4F6F9; font-weight:bold; padding:3.5pt 5pt; border:0.6pt solid #1B365D;">科目數</td>
+            <td style="text-align:right; padding:3.5pt 5pt; border:0.6pt solid #1B365D;">${courseItems.length} 科</td>
           </tr>
           <tr>
             <td style="background:#F4F6F9; font-weight:bold; padding:3.5pt 5pt; border:0.6pt solid #1B365D;">繳費方式／備註</td>
@@ -1692,8 +1917,10 @@
       const counterRef = doc(db, "counters", yyyymm);
       const nowStr = nowTimestamp();
 
+      const courseItems = validateCourseItems(normalizeCourseItems(record));
+      const tuitionFee = courseItemsTotal(courseItems);
       const total =
-        record.tuition_fee + record.material_fee + record.misc_fee - record.discount;
+        tuitionFee + record.material_fee + record.misc_fee - record.discount;
       if (total < 0) {
         throw new Error("實收總金額不可小於 0");
       }
@@ -1715,9 +1942,10 @@
           student_name: record.student_name,
           student_id: record.student_id || "",
           grade_school: record.grade_school || "",
-          course_name: record.course_name,
-          course_period: record.course_period || "",
-          tuition_fee: record.tuition_fee,
+          course_items: courseItems,
+          course_name: courseNameSummary(courseItems),
+          course_period: coursePeriodSummary(courseItems),
+          tuition_fee: tuitionFee,
           material_fee: record.material_fee,
           misc_fee: record.misc_fee,
           discount: record.discount,
@@ -1740,7 +1968,7 @@
           serial_no: serialNo,
           action: actionLabel,
           operator: `${currentUserProfile.name}（經手：${record.handler}）`,
-          detail: `學生：${record.student_name}｜課程：${record.course_name}｜實收：${total}`,
+          detail: `學生：${record.student_name}｜科目：${courseItemsDetailText(courseItems)}｜實收：${total}`,
           timestamp: nowStr
         });
 
@@ -1782,6 +2010,7 @@
             r.serial_no,
             r.student_name,
             r.course_name,
+            courseItemsDetailText(normalizeCourseItems(r)),
             r.handler,
             r.payment_note,
             r.status_reason
@@ -1852,7 +2081,7 @@
           <td>${escapeHtml(r.issue_date)}</td>
           <td class="${statusClass}">${escapeHtml(r.status)}</td>
           <td>${escapeHtml(r.student_name)}</td>
-          <td>${escapeHtml(r.course_name)}</td>
+          <td class="course-summary-cell">${normalizeCourseItems(r).map((it) => escapeHtml(it.subject) + "｜" + escapeHtml(formatItemPeriod(it)) + "｜NT$ " + formatMoney(it.amount)).join("<br/>")}</td>
           <td>${formatMoney(r.total_amount)}</td>
           <td>${formatMoney(r.refund_amount)}</td>
           <td><b>${formatMoney(net)}</b></td>
@@ -1919,19 +2148,29 @@
         openEditModal(rec);
       } else if (act === "delete") {
         if (!isOwnerUser()) {
-          alert("權限不足：僅限 REY 可執行刪單。");
+          await showInfo("權限不足", "僅限 REY 可執行刪單。");
           return;
         }
-        const reason = prompt(
-          `【永久刪單警告】即將從資料庫永久刪除 ${sn}（${rec.student_name}｜NT$ ${formatMoney(rec.total_amount)}）。\n請輸入刪單原因（必填）：`
-        );
+        const reason = await askInput({
+          title: "永久刪單警告",
+          desc: `即將從資料庫永久刪除 ${sn}（${rec.student_name}｜NT$ ${formatMoney(rec.total_amount)}），刪除後無法復原。`,
+          label: "刪單原因（必填）",
+          placeholder: "請輸入刪單原因",
+          confirmLabel: "下一步",
+          danger: true
+        });
         if (!reason || !reason.trim()) return;
 
-        const verify = prompt(
-          `請完整輸入收據編號「${sn}」以確認永久刪除（刪除後無法復原）：`
-        );
+        const verify = await askInput({
+          title: "確認永久刪除",
+          desc: `請完整輸入收據編號「${sn}」以確認刪除。`,
+          label: "收據編號",
+          placeholder: sn,
+          confirmLabel: "確認刪除",
+          danger: true
+        });
         if (verify === null || verify.trim() !== sn) {
-          alert("編號核對不相符，已取消刪單。");
+          await showInfo("已取消刪單", "編號核對不相符，已取消刪單。");
           return;
         }
 
@@ -1942,18 +2181,26 @@
             serial_no: sn,
             action: "刪單",
             operator: `${currentUserProfile.name}（${currentUserProfile.username}）`,
-            detail: `原因：${reason.trim()}｜原單快照：${rec.issue_date}／${rec.student_name}／${rec.course_name}／實收${rec.total_amount}／狀態${rec.status}`,
+            detail: `原因：${reason.trim()}｜原單快照：${rec.issue_date}／${rec.student_name}／${courseItemsDetailText(normalizeCourseItems(rec))}／實收${rec.total_amount}／狀態${rec.status}`,
             timestamp: nowStr
           });
           await Promise.all([fetchAllReceipts(), fetchAllLogs()]);
-          alert(
-            `已永久刪除單據 ${sn} 並留存快照於稽核日誌。\n提醒：若此為本月最後一筆測試單且欲重用號碼，請至「班務與法規設定」下方的計數器手動校正。`
+          await showInfo(
+            "已永久刪除",
+            `已永久刪除單據 ${sn} 並留存快照於稽核日誌。提醒：若此為本月最後一筆測試單且欲重用號碼，請至「班務與法規設定」下方的計數器手動校正。`
           );
         } catch (err) {
-          alert("刪單失敗（請確認 Firestore 規則已發布更新）：" + err.message);
+          await showInfo("刪單失敗", "請確認 Firestore 規則已發布更新：" + err.message);
         }
       } else if (act === "void") {
-        const reason = prompt(`即將作廢收據 ${sn}。\n請輸入作廢原因（必填）：`);
+        const reason = await askInput({
+          title: "作廢收據",
+          desc: `即將作廢收據 ${sn}。`,
+          label: "作廢原因（必填）",
+          placeholder: "請輸入作廢原因",
+          confirmLabel: "確認作廢",
+          danger: true
+        });
         if (!reason || !reason.trim()) return;
         try {
           const nowStr = nowTimestamp();
@@ -1970,14 +2217,18 @@
             timestamp: nowStr
           });
           await Promise.all([fetchAllReceipts(), fetchAllLogs()]);
-          alert(`收據 ${sn} 已標記作廢並寫入稽核日誌。`);
+          await showInfo("已作廢", `收據 ${sn} 已標記作廢並寫入稽核日誌。`);
         } catch (err) {
-          alert("作廢失敗（請確認權限）：" + err.message);
+          await showInfo("作廢失敗", "請確認權限：" + err.message);
         }
       } else if (act === "refund") {
-        const amtInput = prompt(
-          `收據 ${sn} 原實收 NT$ ${formatMoney(rec.total_amount)}。\n請輸入依臺北市規定核算之退費金額：`
-        );
+        const amtInput = await askInput({
+          title: "登記退費",
+          desc: `收據 ${sn} 原實收 NT$ ${formatMoney(rec.total_amount)}。`,
+          label: "退費金額（依臺北市規定核算）",
+          placeholder: "請輸入退費金額",
+          confirmLabel: "下一步"
+        });
         if (amtInput === null) return;
         let refundAmt = 0;
         try {
@@ -1986,10 +2237,16 @@
             throw new Error("退費金額必須大於 0 且不超過原實收金額");
           }
         } catch (err) {
-          alert(err.message);
+          await showInfo("金額不正確", err.message);
           return;
         }
-        const reason = prompt("請輸入退費依據與階段（例：開課前退90%）：");
+        const reason = await askInput({
+          title: "退費依據",
+          desc: `收據 ${sn} 退費金額 NT$ ${formatMoney(refundAmt)}。`,
+          label: "退費依據與階段",
+          placeholder: "例：開課前退90%",
+          confirmLabel: "確認退費"
+        });
         if (!reason || !reason.trim()) return;
         try {
           const nowStr = nowTimestamp();
@@ -2007,9 +2264,9 @@
             timestamp: nowStr
           });
           await Promise.all([fetchAllReceipts(), fetchAllLogs()]);
-          alert(`收據 ${sn} 已登記退費 NT$ ${formatMoney(refundAmt)}。`);
+          await showInfo("已登記退費", `收據 ${sn} 已登記退費 NT$ ${formatMoney(refundAmt)}。`);
         } catch (err) {
-          alert("登記退費失敗（請確認權限）：" + err.message);
+          await showInfo("登記退費失敗", "請確認權限：" + err.message);
         }
       }
     });
@@ -2017,8 +2274,10 @@
     // 表單事件
     function updateSinglePreview() {
       try {
+        const tuition = courseItemsFormTotal($("s-course-items"));
+        $("s-items-subtotal").textContent = "學費小計：NT$ " + formatMoney(tuition);
         const total =
-          safeInt($("s-tuition").value) +
+          tuition +
           safeInt($("s-material").value) +
           safeInt($("s-misc").value) -
           safeInt($("s-discount").value);
@@ -2034,12 +2293,15 @@
       }
     }
 
-    ["s-tuition", "s-material", "s-misc", "s-discount"].forEach((id) => {
+    ["s-material", "s-misc", "s-discount"].forEach((id) => {
       $(id).addEventListener("input", updateSinglePreview);
     });
+    $("btn-add-s-item").addEventListener("click", () => addCourseItemRow($("s-course-items"), null, updateSinglePreview));
+    renderCourseItemRows($("s-course-items"), [null], updateSinglePreview);
 
     $("btn-clear-single").addEventListener("click", () => {
       $("single-form").reset();
+      renderCourseItemRows($("s-course-items"), [null], updateSinglePreview);
       $("s-date").value = todayISO();
       $("s-handler").value = currentUserProfile ? currentUserProfile.name : "";
       updateSinglePreview();
@@ -2050,14 +2312,16 @@
       const btn = $("btn-create-single");
       btn.disabled = true;
       try {
+        const courseItems = collectCourseItems($("s-course-items"));
         const record = {
           issue_date: $("s-date").value,
           student_name: $("s-name").value.trim(),
           student_id: $("s-sid").value.trim(),
           grade_school: $("s-grade").value.trim(),
-          course_name: $("s-course").value.trim(),
-          course_period: $("s-period").value.trim(),
-          tuition_fee: safeInt($("s-tuition").value),
+          course_items: courseItems,
+          course_name: courseNameSummary(courseItems),
+          course_period: coursePeriodSummary(courseItems),
+          tuition_fee: courseItemsTotal(courseItems),
           material_fee: safeInt($("s-material").value),
           misc_fee: safeInt($("s-misc").value),
           discount: safeInt($("s-discount").value),
@@ -2069,6 +2333,7 @@
         downloadWordFile([created], `${created.serial_no}_${created.student_name}.doc`);
         showMsg("single-msg", `開立成功！已鎖定連號 ${created.serial_no} 並自動下載 Word 收據。`);
         $("single-form").reset();
+        renderCourseItemRows($("s-course-items"), [null], updateSinglePreview);
         $("s-date").value = todayISO();
         $("s-handler").value = currentUserProfile.name;
         updateSinglePreview();
@@ -2083,13 +2348,17 @@
     // 批次匯入事件
     $("btn-download-tpl").addEventListener("click", () => {
       const headers = [
-        "學生姓名", "學號", "學校年級", "班別課程", "修業期間",
-        "學費", "講義教材費", "代辦費", "優惠折抵",
+        "學生姓名", "學號", "學校年級",
+        "科目1", "學費1", "起始日1", "結束日1",
+        "科目2", "學費2", "起始日2", "結束日2",
+        "科目3", "學費3", "起始日3", "結束日3",
+        "科目4", "學費4", "起始日4", "結束日4",
+        "講義教材費", "代辦費", "優惠折抵",
         "繳費方式", "繳費備註", "經手人", "繳費日期"
       ];
       const samples = [
-        ["王小明", "HG115001", "敦化國中 八年級", "國八國文精修班", "2026/11/01 至 2027/01/31（共12堂）", 12000, 800, 0, 1000, "匯款轉帳", "後五碼12345；獎學金折抵", "Eric", todayISO()],
-        ["林雅婷", "HG115002", "介壽國中 九年級", "國九會考國英全修班", "2026/11/01 至 2027/01/31（共24堂）", 22000, 1500, 0, 0, "現金", "", "宋彥", todayISO()]
+        ["範例學生甲", "HG115001", "敦化國中 八年級", "國八國文", 9000, "2026-11-01", "2027-01-31", "國八英文", 9000, "2026-11-01", "2027-01-31", "", "", "", "", "", "", "", "", 800, 0, 1000, "匯款轉帳", "後五碼12345；獎學金折抵", "Eric", todayISO()],
+        ["範例學生乙", "HG115002", "介壽國中 九年級", "國九國文", 9000, "2026-11-01", "2027-01-31", "國九英文", 9000, "2026-11-01", "2027-01-31", "國九數學", 9000, "2026-11-01", "2027-01-31", "", "", "", "", 1500, 0, 0, "現金", "", "宋彥", todayISO()]
       ];
       downloadCsv(headers, samples, "華冠學生收費匯入範本.csv");
     });
@@ -2115,13 +2384,37 @@
             obj[h] = rows[i][idx] || "";
           });
           const name = (obj["學生姓名"] || "").trim();
-          const course = (obj["班別課程"] || "").trim();
-          if (!name || !course) {
-            errors.push(`第 ${i + 1} 列缺少學生姓名或班別課程`);
+          if (!name) {
+            errors.push(`第 ${i + 1} 列缺少學生姓名`);
             continue;
           }
           try {
-            const tuition = safeInt(obj["學費"]);
+            let courseItems = [];
+            for (let n = 1; n <= 12; n++) {
+              const subject = (obj["科目" + n] || "").trim();
+              if (!subject) continue;
+              const normDate = (v) => String(v || "").trim().replace(/\//g, "-");
+              courseItems.push({
+                subject: subject,
+                amount: safeInt(obj["學費" + n]),
+                start_date: normDate(obj["起始日" + n]),
+                end_date: normDate(obj["結束日" + n]),
+                period_text: ""
+              });
+            }
+            if (courseItems.length === 0) {
+              const legacyCourse = (obj["班別課程"] || "").trim();
+              if (!legacyCourse) throw new Error("缺少科目1或舊格式班別課程");
+              courseItems = [{
+                subject: legacyCourse,
+                amount: safeInt(obj["學費"]),
+                start_date: "",
+                end_date: "",
+                period_text: (obj["修業期間"] || "").trim() || "—"
+              }];
+            }
+            courseItems = validateCourseItems(courseItems);
+            const tuition = courseItemsTotal(courseItems);
             const material = safeInt(obj["講義教材費"]);
             const misc = safeInt(obj["代辦費"]);
             const discount = safeInt(obj["優惠折抵"]);
@@ -2132,8 +2425,9 @@
               student_name: name,
               student_id: (obj["學號"] || "").trim(),
               grade_school: (obj["學校年級"] || "").trim(),
-              course_name: course,
-              course_period: (obj["修業期間"] || "").trim(),
+              course_items: courseItems,
+              course_name: courseNameSummary(courseItems),
+              course_period: coursePeriodSummary(courseItems),
               tuition_fee: tuition,
               material_fee: material,
               misc_fee: misc,
@@ -2159,8 +2453,8 @@
             <td>${idx + 1}</td>
             <td>${escapeHtml(r.student_name)}</td>
             <td>${escapeHtml(r.grade_school)}</td>
-            <td>${escapeHtml(r.course_name)}</td>
-            <td>${escapeHtml(r.course_period)}</td>
+            <td class="course-summary-cell">${normalizeCourseItems(r).map((it) => escapeHtml(it.subject) + "｜NT$ " + formatMoney(it.amount)).join("<br/>")}</td>
+            <td class="course-summary-cell">${normalizeCourseItems(r).map((it) => escapeHtml(formatItemPeriod(it))).join("<br/>")}</td>
             <td>NT$ ${formatMoney(r.total_amount)}</td>
             <td>${escapeHtml(r.payment_method)}</td>
             <td>${escapeHtml(r.handler)}</td>
@@ -2181,7 +2475,11 @@
         alert("請先載入有效的學生 CSV 名單。");
         return;
       }
-      if (!confirm(`即將為 ${batchParsedRecords.length} 筆資料依序配發正式流水編號並寫入帳務資料庫，是否確定？`)) {
+      if (!(await askConfirm({
+        title: "確認批次入帳",
+        desc: `即將為 ${batchParsedRecords.length} 筆資料依序配發正式流水編號並寫入帳務資料庫。`,
+        confirmLabel: "確定入帳"
+      }))) {
         return;
       }
       const btn = $("btn-run-batch");
@@ -2227,7 +2525,7 @@
     $("btn-export-audit").addEventListener("click", () => {
       const headers = [
         "流水編號", "開立日期", "狀態", "學生姓名", "學號", "學校年級",
-        "班別課程", "修業期間", "學費", "講義教材費", "代辦費", "優惠折抵",
+        "班別課程", "修業期間", "科目明細", "學費", "講義教材費", "代辦費", "優惠折抵",
         "實收金額", "退費金額", "實收淨額", "繳費方式", "繳費備註", "經手人",
         "作廢或退費原因", "建立時間"
       ];
@@ -2235,7 +2533,8 @@
         const net = r.status === "已作廢" ? 0 : r.total_amount - r.refund_amount;
         return [
           r.serial_no, r.issue_date, r.status, r.student_name, r.student_id,
-          r.grade_school, r.course_name, r.course_period, r.tuition_fee,
+          r.grade_school, r.course_name, r.course_period,
+          courseItemsDetailText(normalizeCourseItems(r)), r.tuition_fee,
           r.material_fee, r.misc_fee, r.discount, r.total_amount,
           r.refund_amount, net, r.payment_method, r.payment_note, r.handler,
           r.status_reason, r.created_at
@@ -2315,7 +2614,11 @@
 
       const prefix = (schoolSettings.serial_prefix || "HG").trim() || "HG";
       const nextPreview = `${prefix}-${yyyymm}-${String(nextSeq + 1).padStart(4, "0")}`;
-      if (!confirm(`確定將 ${yyyymm} 計數器調整為 ${nextSeq}（下一張將開立 ${nextPreview}）？`)) {
+      if (!(await askConfirm({
+        title: "調整流水號計數器",
+        desc: `確定將 ${yyyymm} 計數器調整為 ${nextSeq}（下一張將開立 ${nextPreview}）？`,
+        confirmLabel: "確定調整"
+      }))) {
         return;
       }
 
@@ -2494,3 +2797,4 @@
   </script>
 </body>
 </html>
+
